@@ -1,0 +1,4 @@
+interface:
+  display_name: "MR 业务流程与 Review 导航"
+  short_description: "先讲清 MR 的端到端业务流程，再按调用顺序提供代码导航与 Review 重点"
+  default_prompt: "使用 $mr-review-map，先讲清当前 MR 从用户操作到最终结果的整体流程，跨端同步交付、异步交互配时序图，再给出带代码位置、变更标记的调用树和 Review 表。"

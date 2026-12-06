@@ -1,0 +1,4 @@
+interface:
+  display_name: "生成需求规格说明书"
+  short_description: "根据已确认的需求范围，生成或修订需求与验收标准、实现设计和任务清单。"
+  default_prompt: "请用 $generate-specs，结合已确认的需求范围和项目现状，生成或更新 proposal.md、design.md 和 tasks.md。"
