@@ -80,7 +80,7 @@ flowchart LR
 
 1. **前端学校与角色判断**（[schools/hooks/index.ts](https://git.seiue.com/c3/c3-frontend/-/blob/ad976ad8e5c479b40de672e8a66eb2e7212f1aa3/packages/src/features/schools/hooks/index.ts#L93-L113)）：复用 `useCurrentReflection()` 读取当前 `role` 与 `schoolId`。**注意事项**：已有 `useIsGzzx()` 在开发与 staging 环境匹配 `[625, 491, 649, 783, 589]`，而后端 `QueryNotificationsApi` 仅判断 `$me->school_id === 145`；联调前需统一测试学校配置或对齐前后端学校判断规则，避免测试环境白名单不一致。
 2. **前端个人通知页签显隐**（[List/index.tsx](https://git.seiue.com/c3/c3-frontend/-/blob/ad976ad8e5c479b40de672e8a66eb2e7212f1aa3/apps/chalk/src/features/notices/pages/List/index.tsx#L58-L64)、[routes.ts](https://git.seiue.com/c3/c3-frontend/-/blob/ad976ad8e5c479b40de672e8a66eb2e7212f1aa3/apps/chalk/src/features/notices/routes.ts)）：当满足「广中 + 学生或家长」时，`showOutbox` 直接设为 `true`，不再依赖 `getSentNotifications({ perPage: 1 })` 返回非空；切换学校或切换身份时按新身份重新计算入口并刷新列表。
-3. **不修改的边界**：其他学校及广中教师身份继续走原 `!!outboxNotices?.length || !!roles.length` 逻辑；原【通知管理】路由与 [QueryNotificationsApi.php](https://git.seiue.com/c3/chalk/-/blob/b10db502ddd72bb738a39663289e05d7450c1c5d/src/http/apis/notification/QueryNotificationsApi.php#L140-L143) 中 `$me->school_id === 145` 的排除分支保持原样。
+3. **保持不变的部分**：其他学校及广中教师身份继续走原 `!!outboxNotices?.length || !!roles.length` 逻辑；原【通知管理】路由与 [QueryNotificationsApi.php](https://git.seiue.com/c3/chalk/-/blob/b10db502ddd72bb738a39663289e05d7450c1c5d/src/http/apis/notification/QueryNotificationsApi.php#L140-L143) 中 `$me->school_id === 145` 的排除分支保持原样。
 
 ---
 
@@ -155,7 +155,7 @@ sequenceDiagram
 
 1. **局部接管详情关闭跳转**（个人通知详情弹窗与【家校留言管理】详情弹窗关闭回调）：不依赖 `window.history.state` 是否存在，直接读取当前 `location.pathname` 与移除弹窗参数后的 `clearModalQuery(location.search)` 拼成完整路径执行路由替换，修复直接打开带参数详情链接关闭后丢失筛选条件与页码的问题。
 2. **收件已读刷新与越界页码修正**：收件箱打开留言沿用现有标记已读逻辑，关闭弹窗刷新列表与 `loadCount` 后，若原 `page` 大于最新 `total` 对应的最大页数，按上表将 URL 中的 `page` 修正为最后一页或第 `1` 页；发件箱与管理回查详情仅做只读展示，不修改已读状态。
-3. **不修改的边界**：不直接修改共享组件 [ModalRoute.tsx](https://git.seiue.com/c3/c3-frontend/-/blob/ad976ad8e5c479b40de672e8a66eb2e7212f1aa3/packages/src/route/components/ModalRoute.tsx#L93-L103) 的默认 `goBack` 实现，避免影响其他共用该弹窗路由的业务页面。
+3. **保持不变的部分**：不直接修改共享组件 [ModalRoute.tsx](https://git.seiue.com/c3/c3-frontend/-/blob/ad976ad8e5c479b40de672e8a66eb2e7212f1aa3/packages/src/route/components/ModalRoute.tsx#L93-L103) 的默认 `goBack` 实现，避免影响其他共用该弹窗路由的业务页面。
 
 ---
 
