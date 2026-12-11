@@ -1,0 +1,4 @@
+interface:
+  display_name: "技术评审与方案可读性优化"
+  short_description: "将密集晦涩的技术方案或评审文案起草、改写为易扫读的平实中文，完整保留代码定位与工程约束。"
+  default_prompt: "请用 $readable-tech-review，在不丢失任何代码路径、接口字段和边界约束的前提下，把这份技术方案改写得符合人类阅读习惯。"
