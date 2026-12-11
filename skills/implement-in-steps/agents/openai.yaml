@@ -1,4 +1,4 @@
 interface:
-  display_name: "分段研发与逐行评审"
-  short_description: "按任务分段实现，在 Zed 中对照改动逐行讲解，根据评审回复继续或提交。"
-  default_prompt: "用 $implement-in-steps 从当前任务开始，先做一段，在 Zed 打开改动并逐行讲给我看。"
+  display_name: "分段研发与评审"
+  short_description: "按任务分段实现：Codex 默认本地打开编辑器（默认 Zed）逐行讲解，Multica 默认分段 commit 并发回远端改动链接。"
+  default_prompt: "请用 $implement-in-steps 分段实现当前任务（Codex 默认本地用 Zed 评审，Multica 默认分段 commit 并发回远端改动链接）。"
