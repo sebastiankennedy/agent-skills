@@ -1,12 +1,12 @@
 # 完整片段改写示例（Before → After）
 
-以下两组脱敏示例展示如何把高密度但阅读阻力大的技术文稿，改写为层次清晰、细节零丢失的评审方案。
+以下两组脱敏示例展示如何把信息密集但不好读的技术文稿，改写为分段清楚、不漏技术细节的评审方案。
 
 ---
 
-## 示例 1：把四条挤在一起的「系统现状」改写为易扫读结构
+## 示例 1：把四段挤在一起的「系统现状」改成清晰分段
 
-### 改写前（问题：四条大段粘连、单段超 6 行、主语反复横跳、段内塞 `① ② ③`）
+### 改写前（问题：四段挤在一起、单段超过 6 行、同一段里来回对比两个页面、段内横塞 `① ② ③`）
 
 ```markdown
 现有逻辑 1：收件箱与发件箱底层分别读取两套消息存储接口，身份过滤参数不同。个人【收件箱】调用 ReceivedMessagesApi（/me/received-messages）与 CountMessagesApi（/me/received-messages-counts），底层按 $me->user_id 查询 inbox-store 消息记录——当 type=message 时服务端不会自动补上 owner_id = $me->id；若请求未传当前 member_id（owner_id），同一账号同时拥有「教师 + 家长」双身份时会查出另一身份的消息（见 ReceivedMessagesApi.php）。而个人【发件箱】与【通知管理】底层调用 Notices::query() 查询 notice-store 会话记录，按 $member->id（sender_id）和 $me->school_id 隔离（见 Notices.php）。
@@ -47,7 +47,7 @@
 
 ---
 
-## 示例 2：把专家高密度方案笔记改写为面向评审人的清晰设计
+## 示例 2：把省略了背景的方案笔记改写为面向评审人的清晰设计
 
 ### 改写前（问题：默认读者熟知跨服务背景、取数意图藏在代码后、待确认项无轻重缓急）
 
@@ -78,7 +78,7 @@ $documents = $executor->queryDataForModel($docModel, ['id', $titleField, 'flow',
 单次导出控制在 **3 次以内远程调用**，复用列表查询现成的权限规则过滤所选 ID，不手写重复的权限条件，也不按公文逐条循环查库：
 
 1. **第 1 步（复用列表查询做权限过滤）**：调用 `QueryExecutor::queryDataForTable` 传入勾选的 `selectedIds`。该查询会自动执行列表页配置的 `permission_for_data_scope` 数据范围与 `TableListing` 事件，确保即使用户篡改参数，也只能留下本人有权查看的公文 ID。若过滤后 ID 为空，直接返回空字符串 `""`（前端自动提示“无满足条件数据”）。
-2. **第 2 步（按过检 ID 补齐深层审批字段）**：`queryDataForTable` 只返回列表已配置的展示列，不含审批明细；拿到安全 `$ids` 后，再调用 `QueryExecutor::queryDataForModel` 一次性关联拉取标题与 `flow.nodes.stages` 明细树。
+2. **第 2 步（按上一步筛出的 ID 查询审批明细字段）**：`queryDataForTable` 只返回列表已配置的展示列，不含审批明细；拿到上一步过滤后的 `$ids`，再调用 `QueryExecutor::queryDataForModel` 一次性关联查询标题及 `flow.nodes.stages` 下的审批节点和处理记录。
 3. **第 3 步（批量换取处理人姓名）**：收集全部 `stage.member_id`，调用一次 `members()->queryAllWithBaseFields($schoolId, ['id_in' => $memberIds], ['index_by' => 'id'])` 批量映射姓名。
 
 **代码与接口修改**
