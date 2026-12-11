@@ -1,4 +1,4 @@
 interface:
-  display_name: "逐行讲代码"
-  short_description: "代入一组具体业务数据，按执行顺序逐行讲清代码或 diff 何时触发、变量值如何变化及最终结果。"
-  default_prompt: "请用 $code-walkthrough，代入一个具体的业务例子，按实际执行顺序逐行讲清这段代码（或本次改动）。"
+  display_name: "按执行顺序讲代码"
+  short_description: "先列阅读路线表，再按“文件行号 → 作用 → 代码与代入值 → 下一步去哪”分步讲清代码或 commit。"
+  default_prompt: "请用 $code-walkthrough，按执行顺序分步讲清这段代码（或本次 commit）：先给阅读路线表，每步标明文件与行号、作用、关键代码及下一步去哪个文件。"
