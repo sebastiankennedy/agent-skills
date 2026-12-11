@@ -1,0 +1,4 @@
+interface:
+  display_name: "逐行讲代码"
+  short_description: "代入一组具体业务数据，按执行顺序逐行讲清代码或 diff 何时触发、变量值如何变化及最终结果。"
+  default_prompt: "请用 $code-walkthrough，代入一个具体的业务例子，按实际执行顺序逐行讲清这段代码（或本次改动）。"
