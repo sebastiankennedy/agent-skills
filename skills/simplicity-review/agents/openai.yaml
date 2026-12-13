@@ -1,0 +1,4 @@
+interface:
+  display_name: "代码简化评审"
+  short_description: "用平实直白的语言指出哪些新增逻辑可以删、哪些旧代码可以恢复原样、哪些关键保护不能删，并给出精简 diff。"
+  default_prompt: "请用 $simplicity-review 评审本次改动，直接说人话：先给简化总览表，再附上精简 diff 说明哪些能删或改回原样、哪些关键保护不能删。先不修改文件。"
