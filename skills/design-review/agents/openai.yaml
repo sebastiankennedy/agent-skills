@@ -1,0 +1,4 @@
+interface:
+  display_name: "技术方案评审"
+  short_description: "在实现前查证现有能力，用具体场景比较技术方案并指出需要确认的业务选择。"
+  default_prompt: "请用 $design-review，结合需求和现有代码评审技术方案，说明推荐做法、关键依据、反例和待决事项。"
