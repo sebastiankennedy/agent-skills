@@ -1,0 +1,4 @@
+interface:
+  display_name: "研发前自问"
+  short_description: "开工前提供自问卡或每轮追问一件事，陪用户自己理清技术判断、证据与反例。"
+  default_prompt: "请用 $before-coding 陪我做研发前自问：先别给方案，每轮只追问一件事，帮我理清改在哪一层、核心依据和可能推翻它的事实。"

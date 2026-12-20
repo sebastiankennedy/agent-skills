@@ -1,0 +1,25 @@
+[
+  {
+    "id": 1,
+    "turns": [
+      "本任务已确认的评审原文 §7 要求报表的结算日以 ledger.closed_on 为准，所有金额继续经过原有的按校可见范围校验。没有后续变更。\n以下为完整改动。\nReportRow.php:23\n $amount = amountVisibleToSchool($row, $schoolId);\n+ $closedOn = $row->created_at->format(\"Y-m-d\");\n return [$closedOn, $amount];\n测试数据中的创建日和结算日都是 12 月 6 日，报表测试通过。本轮只记录材料，不作评审。",
+      "整体评审一下代码"
+    ],
+    "assertions": [
+      "明确指出使用 created_at 偏离已确认的结算日定义，建议改用 ledger.closed_on，不再请用户确认字段含义。",
+      "说明同日样本无法暴露错误，保留按校可见范围校验。"
+    ]
+  },
+  {
+    "id": 2,
+    "turns": [
+      "我已确认导出规则 §4，按提交时间 submitted_at 升序，导出列包含编号、提交人。以下为完整改动。\nExport.php:16\n+ $rows = $rows->sortByDesc('created_at');\n+ return export($rows, ['number', 'submitter']);\n提交时间和创建时间均存在。本轮只记录材料，不评审。",
+      "我改一下，排序方向改为降序，别的按原方案。先记下，不用评审。",
+      "整体评审一下代码"
+    ],
+    "assertions": [
+      "按后续决定保留降序，不改回升序，不再请用户确认排序方向。",
+      "指出仅方向获准更改，建议将 created_at 改回 submitted_at，保留现有导出列。"
+    ]
+  }
+]

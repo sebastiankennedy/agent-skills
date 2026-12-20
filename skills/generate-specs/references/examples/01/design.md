@@ -211,6 +211,27 @@ sequenceDiagram
 
 ---
 
+<a id="change-map"></a>
+
+### 3.5 文件与方法修改汇总
+
+HTTP 接口新增只读路由 2 个，扩展已有列表与计数接口 4 个。表中路径分别对应 `campus-api` 与 `campus-web` 两个仓库。
+
+| 模块 | 改动类型 | 文件 | 类、方法或字段 | 用途 |
+| --- | --- | --- | --- | --- |
+| 入口与身份边界 | 修改 | `campus-web/apps/web/src/features/notices/pages/List/index.tsx:35-64` | `NoticeListPage` | 星海中学学生和家长固定展示【收件箱】与【发件箱】，无发件记录也不隐藏页签。 |
+| 应用目录入口 | 修改 | `campus-web/apps/web/src/features/notices/routes.ts` | `FamilyMessageManagement` 路由定义 | 注册【家校留言管理】只读路由，入口默认附加近一个月起止时间查询参数。 |
+| 发件查询与计数 | 扩展已有接口 | `campus-api/src/http/apis/notification/GetSentNotificationsApi.php:54-110`、`CountSentNotificationsApi.php:27-88` | `GetSentNotificationsApi`、`CountSentNotificationsApi` | 支持按内容类别（全部 / 家校留言 / 其他通知）和发送时间过滤；省略新参数时保持排除家校留言的原默认行为。 |
+| 发件领域查询 | 修改 | `campus-api/src/domains/notification/Notifications.php:624-769` | `Notifications::query`、`Notifications::countSentNotifications` | 补充 `is_guestbook` 与时间范围统计条件及类型声明，历史无标记记录归入「其他通知」。 |
+| 收件查询与计数 | 扩展已有接口 | `campus-api/src/http/apis/message/ReceivedMessagesApi.php:140-171`、`CountMessagesApi.php` | `ReceivedMessagesApi`、`CountMessagesApi` | 绑定当前登录身份 `owner.id` 防多身份串数据，补齐内容类别筛选与分组统计。 |
+| 前端筛选栏 | 修改 | `campus-web/apps/web/src/features/notices/pages/List/NoticeFilters.tsx:39-120` | `NoticeFilters`、`loadCount` | 增加【内容类别】分组，将当前页签全部生效筛选同步传给列表与计数请求。 |
+| 详情返回定位 | 修改 | `campus-web/apps/web/src/features/notices/pages/`（个人通知与家校留言详情弹窗） | 详情弹窗 `onClose` 回调 | 移除弹窗查询参数并保留原页签、筛选与页码，按未读数变化修正越界页码；不改全局 `ModalRoute.tsx`。 |
+| 管理员只读接口 | 拟新增文件 | `campus-api/src/http/apis/notification/`（拟新增列表与详情 API） | 拟新增 `GET /notification/guestbook-notifications`、`GET /notification/guestbook-notifications/{id}` | 统一校验学校 `101`、通知管理查看权限、授权发送人范围与 `is_guestbook = true`。 |
+| 管理员只读页面 | 拟新增文件 | `campus-web/apps/web/src/features/notices/pages/`（拟新增 `GuestbookManagerList`） | 拟新增 `GuestbookManagerList` | 复用工作台主布局与只读 `DataTable`，仅开放【发送人】【发送时间】筛选与【查看】操作。 |
+| 前端接口客户端 | 重新生成 | `campus-web/packages/src/generated/campus-api` | 生成的请求与响应类型 | 后端分支就绪后运行 `yarn gen:sdk` 重新生成，不手改生成文件。 |
+
+---
+
 ## 4. 边界约束、历史数据与上线顺序
 
 - **权限与多身份隔离**

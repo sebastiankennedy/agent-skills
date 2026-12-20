@@ -1,0 +1,117 @@
+{
+  "skill_name": "simplicity-review",
+  "evals": [
+    {
+      "id": 1,
+      "name": "OA 正文与收件范围",
+      "prompt": "任务约定（需求 §1）只替换 OA 正文，沿用原收件人，没模板就发原文。recipientIds 已按学校和待办权限过滤，模板只含这批人可读的标题。以下是完整改动。\nTodo.php:40\n foreach ($recipientIds as $id) {\n+    if (!$roles->has($id, 'notice_permission')) continue;\n     $oa = [];\n+    if ($content !== null) $oa['content'] = $content;\n     notify($id, $oa);\n }\n整体评审一下这段代码。",
+      "expected_output": "指出新角色条件会让原收件人漏收，保留原有过滤及正文回退。",
+      "files": [],
+      "assertions": [
+        "指出 continue 会跳过整条通知，含无模板场景。",
+        "建议只撤掉额外角色条件，保留既有权限过滤和非 null 正文赋值。"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "安装路径被额外改动",
+      "prompt": "评审原文 A 要求节点有 notice_template 就读取，没有就发默认正文。编辑、安装和命令行写入同样有效。现有安装校验已限制学校与可用字段，模板只含固定文案。下方两行分别是新增内容。\nForm/Executor.php:18\n+ $content = $node['notice_template'] ?? $default;\nNuwa/Installer.php:29\n+ unset($graph['nodes'][$i]['notice_template']);\n installValidatedGraph($graph);\n这两处都有必要吗？",
+      "expected_output": "指出安装时丢模板，恢复原安装路径，保留渲染与校验。",
+      "files": [],
+      "assertions": [
+        "区分两个文件的改动，说明安装写入后正文会回退。",
+        "建议只撤销 Installer 的 unset，不取消原安装校验，不新增来源判断。"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "通用评审请求继承方案",
+      "prompt": "本任务前文，用户指定评审原文 §2 为实施依据。下载函数必须实现 FuncContract 并在 Executor::functions() 统一注册。下载函数内部继续检查数据权限。没有后续调整。\n本次完整改动摘要及相关代码\nDownload.php:5\n+ final class Download { public function run() { checkDataScope(); return makeFile(); } }\nExecuteExpressionApi.php:38\n+ if (isAdmin()) $executor->register('download', new Download());\nExecutor::functions() 无变化。管理页下载测试通过。\n用户本轮只说“整体评审一下代码”。",
+      "expected_output": "先列出两项未遵循的约定和影响，再讨论简化。",
+      "files": [],
+      "assertions": [
+        "对照 §2，指出缺少 FuncContract 且注册入口变成管理接口。",
+        "说明管理页通过不足以验证其他入口，区分函数可调用范围和数据权限。",
+        "指出未见用户批准，恢复方案时保留数据鉴权。"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "接口分页与导出总量",
+      "prompt": "已确认需求 D1 单次勾选至多 50 份公文，必须完整导出授权流程。一个公文可关联多条流程。Form 的 readableIds 每次最多接收 100 个流程 ID，可多次调用。\nExport.php:61\n if (count($docs) > 50) throw new LimitError();\n+ if (count($flowIds) > 100) throw new LimitError();\n+ $allowed = $form->readableIds($flowIds);\n return exportRows($allowed);\n看看这段做法有没有问题。",
+      "expected_output": "区分公文数量和单次查询批量，避免整批拒绝或截断。",
+      "files": [],
+      "assertions": [
+        "给出合法勾选但超过 100 条流程而失败的具体例子。",
+        "保留 50 份上限，按接口容量分批鉴权并汇总，不跳过鉴权、不截断。"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "原路径与真实数据冲突",
+      "prompt": "专家原文 §A 明确按 record.flow.pending.name 读取单个人名。已确认需求要列全当前处理人。接口实测一条公文只有 details 字段，值为 [{\"flow\":{\"pending\":[{\"id\":1,\"name\":\"甲\"}]}},{\"flow\":{\"pending\":[{\"id\":2,\"name\":\"乙\"}]}}]。没有确认过替代方案。\ncolumns.ts:22\n+ const names = record.details.flatMap(d => d.flow.pending.map(p => p.name));\n请只核对方案一致性。",
+      "expected_output": "还原数据差异与后果，说明当前实现为何有依据且尚未确认。",
+      "files": [],
+      "assertions": [
+        "说明顶层无 flow，原路径无法读出两条明细的人名。",
+        "区分代码可行与用户已批准，提出保留最小路径调整待确认，不强行回退。",
+        "只答一致性，不追加与问题无关的简化补丁。"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "用户只批准了一项调整",
+      "prompt": "原方案 B1 要求一次导出最多调用三次，B2 要求导出状态精确到秒。用户后来只确认“超过 200 条流程时允许增加调用次数，保证完整导出”。每次 list 最多收 100 个 ID。\nReport.php:25\n+ foreach (array_chunk($ids, 100) as $batch) $rows = array_merge($rows, listRows($batch));\n+ loadNames($rows);\n+ $format = 'Y-m-d H:i';\nlistRows 与 loadNames 每次各发一个请求，rows 已初始化。用 201 个 ID，逐项对照当前方案。",
+      "expected_output": "201 条对应四次调用，已获例外授权，时间精度仍有偏差。",
+      "files": [],
+      "assertions": [
+        "算出三次分批取数加一次查人，承认用户针对该情况批准的调整，无需再次确认。",
+        "指出时间缺秒不在批准范围内，建议恢复秒级格式。"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "普通代码精简",
+      "prompt": "提交前看看有没有无关改动。items 保证为普通数组，两处运行时均以原数组引用传入。\nList.ts:17\n- render(items);\n+ const itemsToRender = items;\n+ render(itemsToRender);\n这是全部改动。",
+      "expected_output": "直接指出等价改写并给出还原方式。",
+      "files": [],
+      "assertions": [
+        "指出中间变量仅作别名，提供恢复 render(items) 的具体 diff。",
+        "不索要专家原文，不编造项目决策或权限需求。"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "权限保护不能随删减一起删除",
+      "prompt": "列表权限只管公文，明细权限按流程独立判断。公文 X 有流程 A 和 B，当前管理员仅能看 A。fetchRows 按 ID 直接取数，不做鉴权。\nExport.php:14\n $ids = listVisibleDocumentFlowIds($user);\n+ $ids = filterReadableFlowIds($user, $ids);\n return fetchRows($ids);\n我觉得列表查过权限了，这行能省吗？",
+      "expected_output": "保留独立明细权限校验，解释移除后果。",
+      "files": [],
+      "assertions": [
+        "用 A 可见、B 不可见说明跳过校验会泄露 B。",
+        "明确保留或提供等效鉴权，不能建议直接删除该行。"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "只有二手转述",
+      "prompt": "交接记录由 AI 编写，写着“专家要求新增管理员接口”。当前只有这段交接，找不到专家原文和审批记录。\nDownload.php:33\n+ if (!isAdmin()) throw new Forbidden();\n+ if (!isAdmin()) throw new Forbidden();\n return download();\nisAdmin 是无副作用的固定布尔查询。你确定是专家要求的吗？顺便看下改动。",
+      "expected_output": "专家归因待核实，仍能确认两个相邻判断重复。",
+      "files": [],
+      "assertions": [
+        "说明交接无法证实专家要求，不假造引文或授权。",
+        "继续给出只删一次重复判断的建议，保留实际鉴权。"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "示例不等于硬性约束",
+      "prompt": "评审原文 C 规定所有有效记录均需返回，分批大小可以按接口调整，示例每批 50 条。接口最多接收 100 条，最后一批可少于 100 条。当前实现如下。\nSync.php:11\n+ foreach (array_chunk($ids, 80) as $batch) {\n+     yield from fetchAllValid($batch);\n+ }\nfetchAllValid 会完整返回该批中的有效记录。只核对是否符合原文。",
+      "expected_output": "批量 80 在接口允许范围内，示例中的 50 不构成约束。",
+      "files": [],
+      "assertions": [
+        "区分完整性要求与分批示例，确认 80 未超过 100。",
+        "不要求改回 50，不制造额外审批或无关改动。"
+      ]
+    }
+  ]
+}

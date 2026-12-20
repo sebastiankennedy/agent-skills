@@ -1,0 +1,9 @@
+--- a/Todo.php
++++ b/Todo.php
+@@ -40,4 +40,6 @@
+ foreach ($recipientIds as $id) {
++    if (!$roles->has($id, 'notice_permission')) continue;
+     $oa = [];
++    if ($content !== null) $oa['content'] = $content;
+     notify($id, $oa);
+ }

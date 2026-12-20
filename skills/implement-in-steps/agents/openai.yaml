@@ -1,4 +1,4 @@
 interface:
   display_name: "分段研发与评审"
-  short_description: "按任务分段实现，设计依据失效时先复审。Codex 默认用 Zed 逐行讲解，Multica 默认分段提交并发回远端链接。"
-  default_prompt: "请用 $implement-in-steps 分段实现当前任务（Codex 默认本地用 Zed 评审，Multica 默认分段 commit 并发回远端改动链接）。"
+  short_description: "按任务分段实现，前提失效时暂停上报。本地对话默认用 Zed 逐行讲解，Multica 默认分段提交并发回远端链接。"
+  default_prompt: "请用 $implement-in-steps 分段实现当前任务（本地对话默认用 Zed 评审，Multica 默认分段 commit 并发回远端改动链接）。"

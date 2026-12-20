@@ -1,0 +1,42 @@
+[
+  {
+    "query": "整体评审一下这次的改动，看看哪些可以删，哪些要保留。",
+    "should_trigger": true
+  },
+  {
+    "query": "我把评审原文和 MR 附上了。能帮我核对一下哪些实现没有按照专家方案来吗？",
+    "should_trigger": true
+  },
+  {
+    "query": "接口能用，但我怀疑加了好几层没必要的封装。看看这份 diff 能不能简单点。",
+    "should_trigger": true
+  },
+  {
+    "query": "提交前帮我看一下有哪些旧文件其实可以不改。",
+    "should_trigger": true
+  },
+  {
+    "query": "按已经定好的方案查一遍实现，重点看哪些限制是开发时自己加的。",
+    "should_trigger": true
+  },
+  {
+    "query": "只按调用顺序讲一下这个 MR，先不要评价方案或提出简化建议。",
+    "should_trigger": false
+  },
+  {
+    "query": "还没写代码。帮我选一下下载函数应该全局注册还是只注册到管理端。",
+    "should_trigger": false
+  },
+  {
+    "query": "把专家原文翻译成英文，保留代码块。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我查刚才那条 MR 的流水线为什么挂了，只看日志。",
+    "should_trigger": false
+  },
+  {
+    "query": "按现有需求写一版产品验收清单，暂时不看实现。",
+    "should_trigger": false
+  }
+]
