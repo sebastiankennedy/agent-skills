@@ -1,1 +1,3 @@
 /agents/.generated/
+.DS_Store
+__pycache__/

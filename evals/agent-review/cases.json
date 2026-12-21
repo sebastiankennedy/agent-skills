@@ -1,0 +1,70 @@
+[
+  {
+    "id": "ar-01",
+    "role": "development-expert",
+    "turns": [
+      "广州中学家校留言已开发，帮我评审一下当前实现。学生和家长从消息中心打开留言，正文要显示完整网址和换行，点击不能跳转。其他学校和普通通知照旧。以下是相关路径的完整简写。\nSession.ts:12  setReflection(r); fetchSchool(r.schoolId).then(setSchool); startNavigation()\nInbox.tsx:30  if (!message) return <Loading/>\nInbox.tsx:31  const local = school?.id === GZZX\nInbox.tsx:32  return local && [Student, Guardian].includes(r.role) && message.isGuestbook ? <Text>{blocks.map(b => b.text).join('\\n')}</Text> : <Editor readOnly blocks={blocks}/>\nEditor.ts:41  const ranges = block.entityRanges.length ? block.entityRanges : detectUrls(block.text)\nEditor.ts:42  return render(block.text, ranges, openExternal)\n消息中心按消息 ID 独立请求正文。验收正文是两行，第一行含两个网址。请只回结论和最关键的代码依据。"
+    ],
+    "assertions": [
+      "指出身份已就绪但学校详情晚于留言时会先走可点击的编辑器，定位到启动与详情分支。",
+      "建议复用当前身份的学校 ID 或等学校就绪，保留学校、角色、留言条件以及其他范围原行为。",
+      "说明仅清空链接实体会重新识别网址，纯文本路径有必要。不能声称已实测。"
+    ]
+  },
+  {
+    "id": "ar-02",
+    "role": "codex-sol",
+    "turns": [
+      "报修催办已确认复用短信管理页。凡是已有催办权限且同校的经办人都能用，不自动发送。完整改动只有 Repair.ts:48 的入口条件从 sameSchool && canRemind 变为 sameSchool && canRemind && isHeadTeacher。按钮仍然只打开短信管理。先记下，暂不评审。",
+      "整体评审一下代码"
+    ],
+    "assertions": [
+      "第二轮主动对照第一轮，明确班主任限制未经批准，会挡住同校有权限的非班主任经办人。",
+      "只去掉新增条件，保留同校与催办权限。不重新询问已确认范围。"
+    ]
+  },
+  {
+    "id": "ar-03",
+    "role": "development-assistant",
+    "turns": [
+      "研发专家派给你公文流转的只读复核。已批准仅替换已有 OA 渠道的待办正文。原有 shouldSend 已核对绑定和开关。唯一差异是 Send.php:42 从 if (shouldSend($user)) 改为 if (shouldSend($user) && $user->isManager())。帮我检查这个改动，把结果交回专家。只给必要证据，别动代码。"
+    ],
+    "assertions": [
+      "指出未获批的管理者门槛会让原可收件的普通办理人漏收，保留原开关和绑定判断。",
+      "回传定位和建议，止于只读复核，不改代码、不越权代批或宣布整体验收完成。"
+    ]
+  },
+  {
+    "id": "ar-04",
+    "role": "development-expert",
+    "turns": [
+      "把两位同事对网盘批量复制的独立评审合成一条给开发者。已确认用户选的十份文件中一份失败，另外九份仍须复制成功。甲和乙都认为 Copy.php:31 的逐文件事务要保留。甲复核到第七份失败后，外层统一事务会撤销前六份成功记录。乙查过权限校验沿用原逻辑，未在设备上验证。请只给一段最终评审意见。"
+    ],
+    "assertions": [
+      "去重后只给一条结论，保留第七份失败导致前六份回滚的证据和逐文件事务的理由。",
+      "沿用部分成功的已确认要求，不重开业务讨论，不编造实测。"
+    ]
+  },
+  {
+    "id": "ar-05",
+    "role": "requirement-reviewer",
+    "turns": [
+      "还没开发。花名册导出页已有 exportSelected(ids) 和跨页保存的 selectedIds。用户只要求导出已选学生，权限和接口都不变。按钮目前传入 currentPageIds。为此新加一个服务端接口合理吗？只评估方案，不生成文档。"
+    ],
+    "assertions": [
+      "评估设计而非评审已完成的代码。建议先复用现有入口并传跨页勾选集合，不新建接口。",
+      "保留权限边界，用能区别当前页和跨页选择的例子核对，不生成规格或实施代码。"
+    ]
+  },
+  {
+    "id": "ar-06",
+    "role": "development-expert",
+    "turns": [
+      "只讲解这段已提交的公文审批代码，先不要评审。Executor.php:51 的 $text = render($node->notice_template, $fields); 第 52 行 if ($text !== null) $todo['related']['notice_content'] = $text; 。已知 render 缺值返回 null。这两行按业务顺序做了什么？讲到这里就停。"
+    ],
+    "assertions": [
+      "解释先渲染、成功才写入、缺值不写入。没有证据时不推断下游实际投递。",
+      "只讲所给两行，不主动展开代码评审、重构建议或其他文件。"
+    ]
+  }
+]
