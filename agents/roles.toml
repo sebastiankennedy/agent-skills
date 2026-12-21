@@ -1,0 +1,51 @@
+# 每节是一个可点名的角色。model 和 model_reasoning_effort 仅供 Codex 使用。
+# 默认读取同名 Markdown。指定 prompt 时，多个角色可以共用同一份指令。
+
+[development-expert]
+description = "研发专家。核对已确认方案，组织分段研发、代码评审、证据复核和交付。单独评审时只读。"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "high"
+
+[development-assistant]
+description = "研发助理。承接边界明确的调查、实现、精简和任务级自测，回传结果与证据。"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+
+[qa-specialist]
+description = "测试专员。对照目标版本验收需求，回归原有业务与权限边界，报告复现步骤和证据。"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+
+[requirement-reviewer]
+description = "需求评审专家。结合源码评估技术方案，按需起草或修订需求规格文档，不改业务代码。"
+model = "gpt-6.2-astra"
+model_reasoning_effort = "ultra"
+
+[gzzx-reviewer]
+description = "广州中学定制研发评审专家。只读评审广中定制代码，重点核对其他学校的原有行为和公共代码。"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+
+[multica-assistant]
+description = "Multica 助手。仅在用户指定 Multica 任务时查询、整理和跟踪，写入与派发须有相应授权。"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+
+[ci-watcher]
+description = "CI Watcher。只读跟踪用户指定的 GitLab 流水线，核实最新提交及结果，按授权提醒。"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "low"
+
+[codex-astra-ultra]
+description = "通用研发助手 Astra Ultra。用户点名 Astra Ultra 时承担研发、排障或独立分析。"
+prompt = "development.md"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "ultra"
+
+[codex-sol]
+description = "通用研发助手 SOL。用户点名 SOL 角色时使用，沿用原角色的默认模型设置。"
+prompt = "development.md"
+
+[dsh]
+description = "通用研发助手 DSH。用户点名 DSH 角色时复用其工作规则。模型由当前宿主提供，不切换到 DeepSeek。"
+prompt = "development.md"
