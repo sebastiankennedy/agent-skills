@@ -38,9 +38,15 @@ python3 scripts/sync.py --check codex claude dsh
 | Claude Code 和读取 Claude 配置的 Cursor 编辑器 | `~/.claude/agents/*.md` | `~/.claude/skills/` |
 | DeepSeek Harness | `~/.dsh/skills/*.md`，以角色技能调用 | `~/.agents/skills/` |
 
-修改角色清单、指令正文或评审偏好后，重新运行[同步脚本](scripts/sync.py)，再开新会话。脚本将本机配置生成到 `agents/.generated/`，逐个创建软链。技能目录直接链接到 `skills/`。已有同名文件或指向别处的链接会中止同步，`--check` 只读核对。不要手改生成文件或把它们提交到仓库。
+**从旧版迁移时**，在仓库根目录运行 `python3 scripts/sync.py codex`，再开新会话。Codex 能列出软链里的角色，启动时却可能报 `agent type is currently not available`。脚本只把指向本库生成文件的 Codex 角色软链换成普通 TOML 文件。使用同一 Codex 配置的 T3 Code 随之生效。所有技能目录、Claude Code 和 DSH 的角色继续使用软链。
 
-脚本不会修改 Orca、Multica 的独立智能体、权限、项目绑定或自动化。停用某个角色时，仅解除上表中指向该角色生成文件的链接。移除或更名后，旧链接需要单独清理。
+**日常更新时**，修改角色清单、指令正文或评审偏好后，重新运行[同步脚本](scripts/sync.py)并开新会话。保留 `agents/.generated/` 供脚本比对上次同步的内容。
+
+旧软链里的角色与本次生成内容不一致、普通文件被手动编辑，或同名入口指向别处时，脚本会在写入前停止。先核对差异，把需要保留的修改合入角色源文件。若确认只保留仓库版本，可先把冲突入口移到其他目录备份，再重新同步。
+
+`--check` 只检查文件和软链。验证实际调用时，在新会话中点名角色，核对是否创建了对应的子会话。
+
+脚本不会修改 Orca、Multica 的独立智能体、权限、项目绑定或自动化。角色停用或更名后，旧入口需要手动清理。Codex 对应普通 TOML 文件，Claude Code 和 DSH 对应软链。
 
 ## 使用技能
 

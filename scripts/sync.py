@@ -1,9 +1,10 @@
-"""从角色清单生成本地配置，按文件建立软链。需要 Python 3.11+。"""
+"""同步 Codex 角色文件和其他客户端的软链。需要 Python 3.11+。"""
 
 import argparse
 import json
 from pathlib import Path
 import re
+from tempfile import NamedTemporaryFile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,36 +63,63 @@ def main():
     parser.add_argument("targets", nargs="+", choices=["codex", "claude", "dsh"])
     args = parser.parse_args()
     files = render()
-    links = plan(Path.home(), args.targets, files)
-    pending = []
-    for dest, src in links.items():
-        if dest.is_symlink() and dest.resolve() == src.resolve():
-            continue
-        if dest.is_symlink() or dest.exists():
-            raise SystemExit(f"同名文件或其他软链，未覆盖 {dest}")
-        pending.append(dest)
+    targets = plan(Path.home(), args.targets, files)
 
     if OUTPUT.is_symlink():
         raise SystemExit(f"生成目录不能是软链 {OUTPUT}")
     changed = []
     for path, content in files.items():
+        if path not in targets.values():
+            continue
         if path.is_symlink():
             raise SystemExit(f"生成文件不能是软链 {path}")
         if not path.exists() or path.read_text() != content:
             changed.append(path)
 
+    copies, links = {}, {}
+    for dest, src in targets.items():
+        # Codex 能列出软链里的角色，启动时却会拒绝打开 TOML 软链。
+        codex_role = src in files and src.suffix == ".toml"
+        if dest.is_symlink():
+            if dest.resolve() != src.resolve():
+                raise SystemExit(f"其他软链，未覆盖 {dest}")
+            if not codex_role:
+                continue
+            if src in changed and src.exists():
+                raise SystemExit(f"旧角色与源文件不一致，请先核对 {dest}")
+        elif dest.exists():
+            if not codex_role or not dest.is_file():
+                raise SystemExit(f"同名文件，未覆盖 {dest}")
+            current = dest.read_text()
+            if current == files[src]:
+                continue
+            # 只更新仍与上次同步结果一致的文件，保留用户手改的内容。
+            if not src.is_file() or current != src.read_text():
+                raise SystemExit(f"本地角色有改动，未覆盖 {dest}")
+
+        if codex_role:
+            copies[dest] = files[src]
+        else:
+            links[dest] = src
+
     if args.check:
-        if changed or pending:
-            raise SystemExit("待同步\n" + "\n".join(map(str, changed + pending)))
+        pending = [*changed, *copies, *links]
+        if pending:
+            raise SystemExit("待同步\n" + "\n".join(map(str, pending)))
     else:
         OUTPUT.mkdir(exist_ok=True)
+        for dest, content in copies.items():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile("w", dir=dest.parent, delete=False) as tmp:
+                tmp.write(content)
+            Path(tmp.name).replace(dest)
         for path in changed:
             path.write_text(files[path])
-        for dest in pending:
+        for dest, src in links.items():
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.symlink_to(links[dest])
+            dest.symlink_to(src)
 
-    print(f"角色 {len(files) // 2}，软链 {len(links)}，更新文件 {len(changed)}，新增软链 {len(pending)}")
+    print(f"角色 {len(files) // 2}，更新 Codex 角色 {len(copies)}，更新生成文件 {len(changed)}，新增软链 {len(links)}")
 
 
 if __name__ == "__main__":
