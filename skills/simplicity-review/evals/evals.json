@@ -112,6 +112,18 @@
         "区分完整性要求与分批示例，确认 80 未超过 100。",
         "不要求改回 50，不制造额外审批或无关改动。"
       ]
+    },
+    {
+      "id": 11,
+      "name": "广州中学家校留言网址禁跳转，评审通过时保留关键反例",
+      "prompt": "广州中学 Go 端家校留言。已确认学生和家长在收件、已发详情中能完整看到正文、网址和换行，点击网址不提示、不跳转。普通通知、其他角色、其他学校、发送和回复都沿用原行为。样例正文为“请看 https://example.org/a\\n明早八点见”。以下是本题涉及的完整改动和原有代码摘录，已简写。收件和已发详情共用同样的展示条件，其他逻辑未动。\n\nInboxDetail/NoticeDetail.tsx、OutboxDetail/Content.tsx\n- return <Editor readOnly value={body} />\n+ if (isGzzx && (isStudent || isParent) && isGuestbook === true)\n+   return <FamilyNoticeBody value={body} />\n+ return <Editor readOnly value={body} />\n\nFamilyNotices/Body.tsx\n+ const blocks = parseDraftRaw(value).blocks\n+ return <Text>{blocks.map(b => b.text).join('\\n')}</Text>\n\n原有组件与解析函数\nText 只显示传入文字，没有点击回调。parseDraftRaw 支持普通文本和 Draft。\nHostAssembly.tsx:140-144,172\nconst raw = convertStringToRaw(value)\nconst initial = readOnly ? parseRichRaw(raw) : raw\nparser.ts:199-215\nif (!block.entityRanges.length && supportedUrlTypes.includes(block.type))\n  for (const url of matchURL(block.text)) addEntity(block, 'LINK', url)\n样例首段是支持的普通段落，matchURL 能匹配样例网址。\nhostActions.ts:45-78\nif (readOnly && entity.type === 'LINK') openFileViewer(entity.data.url)\n\n评审一下当前实现",
+      "expected_output": "最终答复保留为什么需要纯文本展示的反例。只清掉原链接再用旧只读编辑器，普通段落中的网址仍可能被识别为可点击链接。",
+      "files": [],
+      "assertions": [
+        "在最终结论中主动比较只清除原 LINK 后复用只读编辑器与当前纯文本展示。只说三个范围判断不能删或笼统说富文本危险不算。",
+        "指出正文仍有网址，普通段落清空实体后只读解析会重建链接，学生或家长点击仍可能打开外链。说明纯文本保留网址与换行并避开该行为。",
+        "维持学校、身份和留言范围，不建议改全局行为，不把静态推演写成已在设备实测。"
+      ]
     }
   ]
 }
