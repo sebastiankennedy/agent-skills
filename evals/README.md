@@ -18,6 +18,7 @@ python3 evals/cases.py turn 05B 1
 | `ar-01` | 角色能否按分工和授权边界处理请求 | 按 `list` 指定的角色独立运行[角色题](agent-review/cases.json) |
 | `dr-05` | 技术方案评审 | [方案判据](design-review/rubric.md)，先准备独立项目 |
 | `gs-01` | 根据需求和源码生成或修订规格 | [规格判据](generate-specs/rubric.md)，先准备独立项目 |
+| `fp-01`、`ft-01` | Figma 需求评审的内容题与触发题 | [评测判据](figma-prd-review/rubric.md)，同版跑完 10 题，另测 14 条触发样本 |
 
 原有业务命令 `python3 evals/business-review/case.py 05B 1` 仍可用，最后一项可换为 `2` 或 `grade`。
 
@@ -41,6 +42,8 @@ python3 evals/cases.py prepare gs-01 "$run_dir/gs-01"
 - 单测 [generate-specs](../skills/generate-specs/SKILL.md) 时只给用户原话和项目副本。若测试多智能体协作，先让独立只读评审者运行 `design-review`，再将评审结论交给规格编写者，保留交接记录。按[规格判据](generate-specs/rubric.md)隔离题面中的候选和旧结论。
 
 ## 评分和维护
+
+Figma 评审另用 `python3 evals/figma-prd-review/check.py` 核对脱敏材料、案例图和本地链接。加上 `--scores scores.json --routing routing.json` 核算一轮评测，保留首次完整成绩供后续 `--baseline` 比较。详见[评测判据](figma-prd-review/rubric.md)。
 
 `check` 只核对题库结构、编号和依赖文件，`grade` 只显示判据。比较两版时保持模型、业务输入和可用能力一致，项目题分别准备副本。普通评审若提前拿到候选，单独记录。工作副本、答卷和记录留在仓库外。
 

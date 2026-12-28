@@ -16,6 +16,8 @@ SUITES = {
     "sc": "simplicity-review/conversation-evals.json",
     "st": "simplicity-review/trigger-evals.json",
     "ar": "agent-review/cases.json",
+    "fp": "figma-prd-review/evals.json",
+    "ft": "figma-prd-review/trigger-evals.json",
 }
 
 
@@ -65,7 +67,7 @@ def load_suite(prefix):
     path = ROOT / SUITES[prefix]
     base = path.parent
     entries = json.loads(read(path))
-    if prefix in ("dr", "gs", "sr"):
+    if prefix in ("dr", "gs", "sr", "fp"):
         if not isinstance(entries, dict) or entries.get("skill_name") != base.name:
             raise ValueError(f"{path} 需要匹配的 skill_name")
         entries = entries.get("evals")
@@ -89,27 +91,37 @@ def load_suite(prefix):
     pattern = r"[0-9]{2}[AB]" if prefix == "br" else prefix + r"-[0-9]{2}"
     for index, entry in enumerate(entries, start=1):
         case_id = entry.get("id")
-        if prefix == "st":
-            case_id = f"st-{index:02}"
-        elif prefix in ("sr", "sc"):
+        if prefix in ("st", "ft"):
+            case_id = f"{prefix}-{index:02}"
+        elif prefix in ("sr", "sc", "fp"):
             if type(case_id) is not int or case_id < 1:
                 raise ValueError(f"{path} 第 {index} 题需要正整数 id")
             case_id = f"{prefix}-{case_id:02}"
         if not re.fullmatch(pattern, str(case_id)) or case_id in cases:
             raise ValueError(f"{path} 用例编号错误或重复 {case_id}")
 
-        if prefix in ("dr", "gs", "sr"):
+        if prefix in ("dr", "gs", "sr", "fp"):
             entry["turns"] = [entry.get("prompt")]
         if prefix == "sr":
             if (not nonempty(entry.get("name")) or not nonempty(entry.get("expected_output"))
                     or entry.get("files") != []):
                 raise ValueError(f"{case_id} 需要题名、预期结果和空 files 数组")
-        elif prefix == "st":
+        elif prefix == "fp":
+            checks = entry.get("checks")
+            critical = entry.get("critical")
+            if (not nonempty(entry.get("name")) or not nonempty(entry.get("expected_output"))
+                    or not distinct_lines(checks) or len(checks) != 6
+                    or not isinstance(critical, list) or not critical
+                    or not all(type(i) is int and 1 <= i <= 6 for i in critical)
+                    or len(set(critical)) != len(critical)):
+                raise ValueError(f"{case_id} 需要题名、预期结果、六条检查项及有效的关键项编号")
+            entry["assertions"] = checks
+        elif prefix in ("st", "ft"):
             if type(entry.get("should_trigger")) is not bool:
                 raise ValueError(f"{case_id} should_trigger 应为布尔值")
             entry["turns"] = [entry.get("query")]
             expected = "应选中" if entry["should_trigger"] else "不应选中"
-            entry["assertions"] = [f"{expected} simplicity-review"]
+            entry["assertions"] = [f"{expected} {base.name}"]
         elif prefix == "br":
             if not all(nonempty(entry.get(k)) for k in ("module", "judgement", "fail_if", "skill")):
                 raise ValueError(f"{case_id} 缺少业务信息、失败条件或技能名")
@@ -142,8 +154,14 @@ def load_suite(prefix):
         for key in cases:
             if not all(key[:2] + variant in cases for variant in "AB"):
                 raise ValueError(f"{key} 缺少对照题")
-    if prefix == "st" and len({e["query"].strip() for e in cases.values()}) != len(cases):
+    if prefix in ("st", "ft") and len({e["query"].strip() for e in cases.values()}) != len(cases):
         raise ValueError(f"{path} 存在重复题目")
+    if prefix == "fp":
+        read(base / "rubric.md")
+        if {e["id"] for e in cases.values()} != set(range(1, 11)):
+            raise ValueError("内容题须完整覆盖 fp-01 到 fp-10")
+    if prefix == "ft" and (len(cases) != 14 or {e["should_trigger"] for e in cases.values()} != {True, False}):
+        raise ValueError("触发题须含 14 条正反样本")
     return cases
 
 
@@ -203,8 +221,10 @@ def main():
             parser.error("只有方案评审题有候选方案")
         print(read(base / entry["candidate"]))
     else:
-        if prefix == "sr":
+        if prefix in ("sr", "fp"):
             print(entry["expected_output"])
+        if prefix == "fp":
+            print("关键项", *entry["critical"])
         for index, condition in enumerate(entry["assertions"], start=1):
             print(f"{index}. {condition}")
         if prefix == "br":

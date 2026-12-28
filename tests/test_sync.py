@@ -22,6 +22,9 @@ class SyncTest(unittest.TestCase):
         self.prompt = self.root / "agents/demo.md"
         self.snapshot = self.root / "agents/.generated/demo.toml"
         self.role = self.home / ".codex/agents/demo.toml"
+        self.claude = self.home / ".claude/agents/demo.md"
+        self.dsh = self.home / ".dsh/skills/demo.md"
+        self.md_snapshot = self.root / "agents/.generated/demo.md.snapshot"
         for folder in ("scripts", "agents", "instructions", "skills/sample"):
             (self.root / folder).mkdir(parents=True)
         source = Path(__file__).resolve().parents[1] / "scripts/sync.py"
@@ -33,7 +36,7 @@ class SyncTest(unittest.TestCase):
 
     def sync(self, *args):
         with (
-            patch.dict(os.environ, HOME=str(self.home)),
+            patch.dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home)),
             patch.object(sys, "argv", [str(self.script), *args]),
             redirect_stdout(None),
         ):
@@ -52,7 +55,8 @@ class SyncTest(unittest.TestCase):
         self.assert_stops_before_writing("待同步", "--check", *CLIENTS)
         self.sync(*CLIENTS)
         self.assertFalse(self.role.is_symlink())
-        self.assertEqual(self.role.stat().st_mode & 0o077, 0)
+        if os.name != "nt":
+            self.assertEqual(self.role.stat().st_mode & 0o077, 0)
         self.assertEqual(self.role.read_bytes(), self.snapshot.read_bytes())
         self.assertIn("请评审", self.role.read_text(encoding="utf-8"))
         before = self.state()
@@ -88,6 +92,17 @@ class SyncTest(unittest.TestCase):
         self.role.mkdir()
         self.assert_stops_before_writing("同名文件", *CLIENTS)
 
+    def test_windows_symlink_privilege_retry(self):
+        error = OSError("客户端没有所需的特权")
+        error.winerror = 1314
+        with (
+            patch.object(Path, "symlink_to", side_effect=error),
+            self.assertRaisesRegex(SystemExit, "开发者模式"),
+        ):
+            self.sync("claude")
+        self.sync("claude")
+        self.sync("--check", "claude")
+
     def test_edited_role(self):
         self.sync("codex")
         self.role.write_text("本地修改", encoding="utf-8")
@@ -97,6 +112,54 @@ class SyncTest(unittest.TestCase):
         self.legacy_install()
         self.role.write_text("本地修改", encoding="utf-8")
         self.assert_stops_before_writing("旧角色", *CLIENTS)
+
+    def test_sync_dsh_preserves_edits_through_claude_link(self):
+        self.sync("claude", "dsh")
+        self.claude.write_text("手改角色", encoding="utf-8")
+        self.prompt.write_text("新版", encoding="utf-8")
+        self.assert_stops_before_writing("本地角色有改动", "dsh")
+        self.assert_stops_before_writing("本地角色有改动", "--check", "dsh")
+        self.assert_stops_before_writing("本地角色有改动", *CLIENTS)
+        self.sync("codex")
+        self.assertEqual(self.dsh.read_text(encoding="utf-8"), "手改角色")
+
+    def test_markdown_upgrade_without_snapshot(self):
+        self.sync("claude")
+        self.md_snapshot.unlink()
+        self.assert_stops_before_writing("待同步", "--check", "claude")
+        self.sync("claude")
+        self.assertEqual(self.md_snapshot.read_bytes(), self.claude.read_bytes())
+
+        self.md_snapshot.unlink()
+        self.prompt.write_text("新版", encoding="utf-8")
+        self.assert_stops_before_writing("缺少同步快照", "dsh")
+        self.assertFalse(self.dsh.is_symlink())
+
+    def test_markdown_snapshot_cannot_be_a_symlink(self):
+        self.sync("dsh")
+        self.md_snapshot.unlink()
+        self.md_snapshot.symlink_to(self.dsh)
+        self.dsh.write_text("手改角色", encoding="utf-8")
+        self.assert_stops_before_writing("快照不能是软链", "claude")
+
+    def test_crlf_install_remains_in_sync(self):
+        self.sync(*CLIENTS)
+        for path in (self.role, self.snapshot, self.claude, self.md_snapshot):
+            content = path.read_text(encoding="utf-8")
+            path.write_text(content, encoding="utf-8", newline="\r\n")
+        before = self.state()
+        self.sync("--check", *CLIENTS)
+        self.sync(*CLIENTS)
+        self.assertEqual(self.state(), before)
+
+    def test_single_client_updates_shared_markdown(self):
+        self.sync("claude", "dsh")
+        for client in ("claude", "dsh"):
+            self.prompt.write_text(f"来自 {client} 的更新", encoding="utf-8")
+            self.sync(client)
+            self.assertIn(f"来自 {client} 的更新", self.claude.read_text(encoding="utf-8"))
+            self.assertEqual(self.claude.read_bytes(), self.dsh.read_bytes())
+            self.sync("--check", "claude", "dsh")
 
     def test_independent_updates(self):
         self.sync(*CLIENTS)
@@ -126,20 +189,28 @@ class SyncTest(unittest.TestCase):
         self.assert_stops_before_writing("缺少.*快照", "codex")
 
     def test_retry_after_snapshot_failure(self):
-        self.sync("codex")
-        original = self.snapshot.read_bytes()
+        self.check_snapshot_retry("codex", self.role, self.snapshot)
+
+    def test_retry_after_shared_snapshot_failure(self):
+        self.check_snapshot_retry("dsh", self.dsh, self.md_snapshot)
+
+    def check_snapshot_retry(self, client, role, snapshot):
+        self.sync(client)
+        original = snapshot.read_bytes()
+        existing = set(snapshot.parent.iterdir())
         self.prompt.write_text("新版", encoding="utf-8")
         replace = Path.replace
 
         def fail_snapshot(path, dest):
-            if dest == self.snapshot:
+            if dest == snapshot:
                 raise OSError("写入中断")
             return replace(path, dest)
 
         with patch.object(Path, "replace", fail_snapshot), self.assertRaisesRegex(OSError, "写入中断"):
-            self.sync("codex")
-        self.assertNotEqual(self.role.read_bytes(), original)
-        self.assertEqual(self.snapshot.read_bytes(), original)
-        self.assertEqual(list(self.snapshot.parent.iterdir()), [self.snapshot])
-        self.sync("codex")
-        self.assertEqual(self.snapshot.read_bytes(), self.role.read_bytes())
+            self.sync(client)
+        self.assertNotEqual(role.read_bytes(), original)
+        self.assertEqual(snapshot.read_bytes(), original)
+        self.assertEqual(set(snapshot.parent.iterdir()), existing)
+        self.sync(client)
+        self.assertEqual(snapshot.read_bytes(), role.read_bytes())
+        self.sync("--check", client)

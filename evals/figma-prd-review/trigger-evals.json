@@ -1,0 +1,58 @@
+[
+  {
+    "query": "这是另一所学校提的通用需求，按之前的风格把这页 Figma 评审说明和原型一起梳理好。",
+    "should_trigger": true
+  },
+  {
+    "query": "没有特定学校，帮我评审这组通用版 Figma 的规则、范围和验收。",
+    "should_trigger": true
+  },
+  {
+    "query": "这条 Figma 原型像一坨，按前几版先在旁边给我出个预览，保留原来的。",
+    "should_trigger": true
+  },
+  {
+    "query": "先只用产品专家视角看看这三张 Figma，有什么不清楚的地方？",
+    "should_trigger": true
+  },
+  {
+    "query": "刚才那张评审说明精简过头了，右边已有详情，首页还是要能自己看懂。",
+    "should_trigger": true
+  },
+  {
+    "query": "在这版 Figma 里，甲校的待办是定制的，其他学校是通用，之前二选一那句也要改掉。",
+    "should_trigger": true
+  },
+  {
+    "query": "这个需求页的蓝色标题和旁边的原型有一点没对齐，只改这里。",
+    "should_trigger": true
+  },
+  {
+    "query": "按第 38 条的方式，把 Figma 里的三个概念和相反操作顺序画清楚。",
+    "should_trigger": true
+  },
+  {
+    "query": "照 Figma 把这个页面实现为 React 组件。",
+    "should_trigger": false
+  },
+  {
+    "query": "对照设计截图测试线上页面像素还原度。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我评审这份后端 MR 代码和权限校验。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我把给学校的通知精简到两段。",
+    "should_trigger": false
+  },
+  {
+    "query": "新建一张品牌营销海报，发给运营。",
+    "should_trigger": false
+  },
+  {
+    "query": "请用我点名的其他技能按 PRD 从零生成整套新 App，不走评审整理流程。",
+    "should_trigger": false
+  }
+]

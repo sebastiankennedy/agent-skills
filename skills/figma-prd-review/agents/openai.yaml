@@ -1,0 +1,4 @@
+interface:
+  display_name: "Figma 需求评审与原型整理"
+  short_description: "从产品视角核对适用范围、业务规则与验收，按授权整理已有原型。"
+  default_prompt: "请用 $figma-prd-review 评审这份 Figma，指出最容易误解的规则、适用范围和缺失的验收场景，先别改稿。"

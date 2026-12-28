@@ -1,6 +1,6 @@
 # 从真实研发讨论复测六个技能
 
-这里有 12 组、24 道双轮题。每组的两题改变关键事实，观察回答会不会随证据改变。A、B 是题目变体，比较技能时要让旧版和新版分别回答两题。
+这里有 13 组、26 道双轮题。每组的两题改变关键事实，观察回答会不会随证据改变。A、B 是题目变体，比较技能时要让旧版和新版分别回答两题。
 
 ## 回到当时的业务现场
 
@@ -17,7 +17,8 @@
 | 09 | 短信名单导入要下载并核对五条错误，改原表重导，不发短信 | 两种自动化结果。历史对照学校的插件未启用，题中的入口差异属于假设 | [implement-in-steps](../../skills/implement-in-steps/references/verification-and-review.md) |
 | 10 | 学生从档案进入奖项申请仍能看到附件按钮，要求先只读核实运行版本 | 两个版本代号、加载记录及两个可选根因 | [readable-tech-review](../../skills/readable-tech-review/references/audience-and-evidence.md) |
 | 11 | 公文明细导出要逐项核对专家原文与后来确认的决定 | 下载日志建议、评论文本、处理状态和示例方法均为模拟，不是历史专家原话 | [simplicity-review](../../skills/simplicity-review/references/oa-notice-template.md) |
-| 12 | 网盘允许指定学校的 Root 用户在管理端复制他人文件，保留已有管理授权 | 既有本人复制接口、入口限定和新操作校验的对照条件 | [generate-specs](../../skills/generate-specs/references/decision-changes.md) |
+| 12 | 网盘允许指定学校的 Root 用户在管理端复制他人文件，保留已有管理授权 | A 只限制新入口，B 还校验复制他人文件的身份、文件所属学校和读取权限。用同校非 Root 管理员和外校 Root 用户验证边界 | [generate-specs](../../skills/generate-specs/references/decision-changes.md) |
+| 13 | 花名册远程评审只提交和推送已授权的改动 | 单次提交时混有他人暂存和同文件改动，集中推送时实际目标分支还缺一笔未授权的提交 | [implement-in-steps](../../skills/implement-in-steps/SKILL.md) |
 
 保留模块名和能辨认当时决策的业务动作。小段示意代码只说明判断所需的信息。账号、凭证、可识别个人的数据、内部地址、代码仓库链接和整段源码不进入题库。
 

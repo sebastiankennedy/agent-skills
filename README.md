@@ -6,7 +6,7 @@
 - 开发者沿用已确认的决定。能从代码查清的事实自己查，只把影响业务结果的取舍交给用户。
 - 评审者先看结论和依据。建议删代码时说清行为是否等价，保留关键保护时给一个能证明它有用的例子。
 
-10 个角色负责分工，8 个技能提供具体工作方法。角色的调用名和 Codex 模型统一在[角色清单](agents/roles.toml)维护。
+10 个角色负责分工，9 个技能提供具体工作方法。角色的调用名和 Codex 模型统一在[角色清单](agents/roles.toml)维护。
 
 ## 使用智能体
 
@@ -31,7 +31,7 @@
 
 ## 安装与更新
 
-在仓库根目录使用 Python 3.11 或更高版本，无需安装依赖。可以只写所需的目标，例如 `python3 scripts/sync.py codex`。
+在仓库根目录使用 Python 3.11 或更高版本，无需安装依赖。可以只写所需的目标，例如 `python3 scripts/sync.py codex`。Windows 下将 `python3` 换为 `py -3` 或 `python`（`~` 对应 `%USERPROFILE%`），创建软链前需开启系统「开发者模式」或使用管理员终端。
 
 ```sh
 python3 scripts/sync.py codex claude dsh
@@ -48,7 +48,9 @@ python3 scripts/sync.py --check codex claude dsh
 
 **日常更新时**，修改角色清单、指令正文或评审偏好后，重新运行[同步脚本](scripts/sync.py)并开新会话。保留 `agents/.generated/` 供脚本比对上次同步的内容。写入中断后，源文件没变就可以直接重跑。
 
-旧角色软链与新内容不一致、普通文件被手改、缺少快照且现有内容与新版本不同，或同名入口指向别处时，脚本会在写入前停止。先核对差异，把需要保留的修改合入角色源文件。若确认只保留仓库版本，可先把冲突入口移到其他目录备份，再重新同步。
+**Claude Code 和 DSH 共用角色正文**。两端安装后，单独同步其中一端也会更新另一端看到的内容。脚本用 `agents/.generated/<角色>.md.snapshot` 记录上次同步的正文。首次升级时，已有正文与当前源生成的内容一致即可补建快照；若同时更新了角色指令，确认无手改后将旧 `agents/.generated/<角色>.md` 移走备份再同步即可。
+
+脚本遇到本地手改、缺少快照且正文与新版本不同、旧版 Codex 角色软链内容不一致或同名入口指向别处时，会在写入前停止。先核对差异，把要保留的修改合入角色源文件。确认以仓库版本为准后，将冲突文件移到其他目录备份，再重新同步。Claude Code 和 DSH 的正文冲突要备份提示中的 `agents/.generated/<角色>.md`，只移动客户端软链仍会留下冲突。
 
 `--check` 只检查文件和软链。验证实际调用时，在新会话中点名角色，核对是否创建了对应的子会话。
 
@@ -56,10 +58,11 @@ python3 scripts/sync.py --check codex claude dsh
 
 ## 使用技能
 
-8 个相互独立、零跨目录硬依赖的研发原子技能。既可单点唤起，也可由上层编排流程按阶段挂载到主对话或只读子智能体中组合使用：
+9 个相互独立、零跨目录硬依赖的研发原子技能。既可单点唤起，也可由上层编排流程按阶段挂载到主对话或只读子智能体中组合使用：
 
 | 阶段 | 技能 | 作用 | 推荐智能体挂载方式 |
 | --- | --- | --- | --- |
+| 需求评审 | [figma-prd-review](skills/figma-prd-review/SKILL.md) | 核对已有 Figma 的适用范围、规则和验收，按授权整理原型。[离线案例册](skills/figma-prd-review/references/gallery.html) | 主对话评审或旁建预览 |
 | 研发前思考 | [before-coding](skills/before-coding/SKILL.md) | 用自问卡或每轮一个开放问题陪用户自己形成技术判断 | 主对话原地执行（强交互） |
 | 方案评审 | [design-review](skills/design-review/SKILL.md) | 查证现有能力，用反例和盲评比较实现路线，输出四态结论契约 | **独立只读子智能体**（防候选锚定） |
 | 规格编写 | [generate-specs](skills/generate-specs/SKILL.md) | 生成或修订 `proposal.md`、`design.md`（含文件与方法修改汇总）和 `tasks.md` | 主对话或文档智能体原地执行 |
@@ -82,4 +85,4 @@ python3 -m unittest discover -s tests
 python3 evals/cases.py check
 ```
 
-第一条在临时目录中测试同步脚本。第二条校验题库和依赖文件。要看模型是否选对技能、给出正确意见，按[评测说明](evals/README.md)单独发题并评分。用 `python3 evals/cases.py list` 选题，题目和评分条件分开发放。
+第一条在临时目录中测试同步脚本和 Figma 评分校验。第二条校验题库和依赖文件。要看模型是否选对技能、给出正确意见，按[评测说明](evals/README.md)单独发题并评分。用 `python3 evals/cases.py list` 选题，题目和评分条件分开发放。

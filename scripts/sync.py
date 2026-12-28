@@ -65,8 +65,15 @@ def write_atomic(dest, content):
     with TemporaryDirectory(dir=dest.parent) as directory:
         tmp = Path(directory) / "pending"
         tmp.touch(mode=0o600)
-        tmp.write_text(content, encoding="utf-8")
+        tmp.write_text(content, encoding="utf-8", newline="\n")
         tmp.replace(dest)
+
+
+def role_conflict(dest, current, snapshot):
+    if not snapshot.is_file():
+        return f"缺少同步快照 {snapshot}，本地角色与本次生成内容不同，未覆盖 {dest}"
+    if current != snapshot.read_text(encoding="utf-8"):
+        return f"本地角色有改动，未覆盖 {dest}"
 
 
 def main():
@@ -79,14 +86,25 @@ def main():
 
     if OUTPUT.is_symlink():
         raise SystemExit(f"生成目录不能是软链 {OUTPUT}")
-    changed = []
+    changed, conflicts = {}, []
     for path, content in files.items():
         if path not in targets.values():
             continue
         if path.is_symlink():
             raise SystemExit(f"生成文件不能是软链 {path}")
-        if not path.exists() or path.read_text(encoding="utf-8") != content:
-            changed.append(path)
+        current = path.read_text(encoding="utf-8") if path.exists() else None
+        if current != content:
+            changed[path] = content
+        # Claude 和 DSH 软链共用这份可编辑的正文，不能拿正文自身当快照。
+        if path.suffix == ".md":
+            snapshot = path.with_suffix(".md.snapshot")
+            if snapshot.is_symlink():
+                raise SystemExit(f"同步快照不能是软链 {snapshot}")
+            if current is not None and current != content:
+                if conflict := role_conflict(path, current, snapshot):
+                    conflicts.append(conflict)
+            if not snapshot.exists() or snapshot.read_text(encoding="utf-8") != content:
+                changed[snapshot] = content
 
     copies, links = {}, {}
     for dest, src in targets.items():
@@ -105,32 +123,38 @@ def main():
             current = dest.read_text(encoding="utf-8")
             if current == files[src]:
                 continue
-            # 只更新仍与上次同步结果一致的文件，保留用户手改的内容。
-            if not src.is_file():
-                raise SystemExit(f"缺少同步快照 {src}，本地角色与本次生成内容不同，未覆盖 {dest}")
-            if current != src.read_text(encoding="utf-8"):
-                raise SystemExit(f"本地角色有改动，未覆盖 {dest}")
+            if conflict := role_conflict(dest, current, src):
+                conflicts.append(conflict)
 
         if codex_role:
             copies[dest] = files[src]
         else:
             links[dest] = src
 
+    if conflicts:
+        raise SystemExit("\n".join(conflicts))
     if args.check:
         pending = [*changed, *copies, *links]
         if pending:
             raise SystemExit("待同步\n" + "\n".join(map(str, pending)))
     else:
         OUTPUT.mkdir(exist_ok=True)
-        # 先更新 Codex，再写快照。中断后重试时，已更新的角色会直接跳过。
+        # 各端都先写正文，再写对应快照。中断后以同一份源文件重试可补齐快照。
         for dest, content in copies.items():
             dest.parent.mkdir(parents=True, exist_ok=True)
             write_atomic(dest, content)
-        for path in changed:
-            write_atomic(path, files[path])
+        for path, content in changed.items():
+            write_atomic(path, content)
         for dest, src in links.items():
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.symlink_to(src)
+            try:
+                dest.symlink_to(src, target_is_directory=src.is_dir())
+            except OSError as error:
+                if getattr(error, "winerror", None) == 1314:
+                    raise SystemExit(
+                        f"Windows 创建软链需要开启系统「开发者模式」或使用管理员终端，未创建 {dest}"
+                    ) from error
+                raise
 
     print(f"角色 {len(files) // 2}，更新 Codex 角色 {len(copies)}，更新生成文件 {len(changed)}，新增软链 {len(links)}")
 
